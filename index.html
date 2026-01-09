@@ -1,0 +1,1326 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MusicFind - Поиск и прослушивание треков</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Arial', sans-serif;
+        }
+        
+        body {
+            background: #121212;
+            color: white;
+            height: 100vh;
+            overflow: hidden;
+            position: relative;
+        }
+        
+        .main-container {
+            position: relative;
+            z-index: 2;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        header {
+            background: rgba(0, 0, 0, 0.8);
+            padding: 20px;
+            text-align: center;
+            backdrop-filter: blur(10px);
+            border-bottom: 2px solid #1DB954;
+        }
+        
+        h1 {
+            font-size: 36px;
+            margin-bottom: 10px;
+            background: linear-gradient(45deg, #1DB954, #1ed760);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+        }
+        
+        .tagline {
+            color: rgba(255,255,255,0.8);
+            font-size: 18px;
+        }
+        
+        .search-container {
+            background: rgba(40, 40, 40, 0.9);
+            padding: 25px;
+            margin: 20px auto;
+            border-radius: 15px;
+            width: 90%;
+            max-width: 800px;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+        
+        .search-box {
+            display: flex;
+            gap: 10px;
+        }
+        
+        #searchInput {
+            flex: 1;
+            padding: 15px;
+            font-size: 18px;
+            border: none;
+            border-radius: 10px;
+            background: rgba(255,255,255,0.1);
+            color: white;
+            border: 1px solid rgba(255,255,255,0.2);
+        }
+        
+        #searchInput:focus {
+            outline: none;
+            border-color: #1DB954;
+            box-shadow: 0 0 15px rgba(29, 185, 84, 0.3);
+        }
+        
+        #searchBtn {
+            padding: 15px 30px;
+            background: #1DB954;
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 18px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.3s;
+        }
+        
+        #searchBtn:hover {
+            background: #1ed760;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(29, 185, 84, 0.4);
+        }
+        
+        .quick-search {
+            margin-top: 20px;
+        }
+        
+        .quick-title {
+            margin-bottom: 10px;
+            color: #aaa;
+        }
+        
+        .quick-buttons {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            justify-content: center;
+        }
+        
+        .quick-btn {
+            padding: 10px 20px;
+            background: rgba(255,255,255,0.1);
+            color: white;
+            border: none;
+            border-radius: 20px;
+            cursor: pointer;
+            transition: all 0.3s;
+            border: 1px solid rgba(255,255,255,0.2);
+        }
+        
+        .quick-btn:hover {
+            background: rgba(29, 185, 84, 0.3);
+            border-color: #1DB954;
+            transform: translateY(-2px);
+        }
+        
+        .results-container {
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px;
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 20px;
+        }
+        
+        .track-card {
+            background: rgba(40, 40, 40, 0.9);
+            border-radius: 15px;
+            overflow: hidden;
+            transition: all 0.3s;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255,255,255,0.1);
+            cursor: pointer;
+        }
+        
+        .track-card:hover {
+            transform: translateY(-10px) scale(1.02);
+            background: rgba(29, 185, 84, 0.2);
+            border-color: #1DB954;
+            box-shadow: 0 15px 30px rgba(0,0,0,0.5);
+        }
+        
+        .track-img {
+            width: 100%;
+            height: 160px;
+            object-fit: cover;
+        }
+        
+        .track-info {
+            padding: 20px;
+        }
+        
+        .track-title {
+            font-weight: bold;
+            margin-bottom: 5px;
+            font-size: 18px;
+        }
+        
+        .track-artist {
+            color: #aaa;
+            margin-bottom: 15px;
+            font-size: 14px;
+        }
+        
+        .track-controls {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .play-btn {
+            background: #1DB954;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 25px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.3s;
+        }
+        
+        .play-btn:hover {
+            background: #1ed760;
+            transform: scale(1.1);
+            box-shadow: 0 5px 15px rgba(29, 185, 84, 0.4);
+        }
+        
+        .like-btn {
+            background: none;
+            border: none;
+            color: #aaa;
+            font-size: 24px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        .like-btn:hover {
+            transform: scale(1.3);
+        }
+        
+        .like-btn.liked {
+            color: #ff0000;
+        }
+        
+        @keyframes heartBeat {
+            0% { transform: scale(1); }
+            25% { transform: scale(1.3); }
+            50% { transform: scale(1); }
+            75% { transform: scale(1.2); }
+            100% { transform: scale(1); }
+        }
+        
+        .like-btn.liked {
+            animation: heartBeat 0.6s ease;
+        }
+        
+        .message {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: #1DB954;
+            color: white;
+            padding: 15px 25px;
+            border-radius: 10px;
+            z-index: 1000;
+            display: none;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+        }
+        
+        .fullscreen-mode {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.95);
+            z-index: 1000;
+            display: none;
+            flex-direction: column;
+            justify-content: flex-end;
+            align-items: center;
+            padding: 40px;
+        }
+        
+        .fullscreen-wave-container {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            overflow: hidden;
+            z-index: 1;
+        }
+        
+        .fullscreen-wave {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            display: flex;
+            justify-content: center;
+            align-items: flex-end;
+            gap: 4px;
+            padding-bottom: 100px;
+        }
+        
+        .full-wave-bar {
+            width: 12px;
+            background: linear-gradient(to top, #1DB954, #1ed760);
+            border-radius: 6px;
+            transition: height 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            filter: drop-shadow(0 0 10px rgba(29, 185, 84, 0.5));
+            position: relative;
+            transform-origin: bottom;
+        }
+        
+        @keyframes waveMove {
+            0%, 100% { 
+                transform: scaleY(1);
+                background: linear-gradient(to top, #1DB954, #1ed760);
+            }
+            25% { 
+                transform: scaleY(1.8);
+                background: linear-gradient(to top, #ff6b6b, #ff8e8e);
+            }
+            50% { 
+                transform: scaleY(0.7);
+                background: linear-gradient(to top, #4ecdc4, #44a08d);
+            }
+            75% { 
+                transform: scaleY(1.4);
+                background: linear-gradient(to top, #ffd166, #ffb347);
+            }
+        }
+        
+        .fullscreen-cover {
+            width: 300px;
+            height: 300px;
+            border-radius: 20px;
+            margin-bottom: 40px;
+            object-fit: cover;
+            box-shadow: 0 25px 60px rgba(0,0,0,0.9);
+            border: 3px solid #1DB954;
+            animation: float 6s ease-in-out infinite;
+            z-index: 2;
+            position: relative;
+        }
+        
+        @keyframes float {
+            0%, 100% { 
+                transform: translateY(0) rotate(0deg);
+                box-shadow: 0 25px 60px rgba(29, 185, 84, 0.3);
+            }
+            50% { 
+                transform: translateY(-25px) rotate(3deg);
+                box-shadow: 0 40px 80px rgba(29, 185, 84, 0.5);
+            }
+        }
+        
+        .fullscreen-info {
+            text-align: center;
+            margin-bottom: 40px;
+            z-index: 2;
+            position: relative;
+        }
+        
+        .fullscreen-title {
+            font-size: 48px;
+            font-weight: bold;
+            margin-bottom: 10px;
+            text-shadow: 0 5px 20px rgba(0,0,0,0.8);
+            background: linear-gradient(45deg, #fff, #1DB954);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+        }
+        
+        .fullscreen-artist {
+            font-size: 24px;
+            color: #aaa;
+            text-shadow: 0 3px 15px rgba(0,0,0,0.8);
+        }
+        
+        .fullscreen-controls {
+            display: flex;
+            align-items: center;
+            gap: 40px;
+            margin-bottom: 40px;
+            z-index: 2;
+            background: rgba(0,0,0,0.7);
+            padding: 30px 50px;
+            border-radius: 60px;
+            backdrop-filter: blur(25px);
+            border: 1px solid rgba(255,255,255,0.15);
+            box-shadow: 0 20px 50px rgba(0,0,0,0.5);
+        }
+        
+        .fullscreen-btn {
+            background: none;
+            border: none;
+            color: white;
+            font-size: 36px;
+            cursor: pointer;
+            padding: 20px;
+            border-radius: 50%;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .fullscreen-btn:hover {
+            background: rgba(255,255,255,0.15);
+            transform: scale(1.25);
+        }
+        
+        .fullscreen-play {
+            background: #1DB954;
+            width: 80px;
+            height: 80px;
+            font-size: 48px;
+            box-shadow: 0 10px 30px rgba(29, 185, 84, 0.4);
+        }
+        
+        .fullscreen-play:hover {
+            background: #1ed760;
+            transform: scale(1.15);
+            box-shadow: 0 15px 40px rgba(29, 185, 84, 0.6);
+        }
+        
+        @keyframes playPulse {
+            0% { box-shadow: 0 0 0 0 rgba(29, 185, 84, 0.7); }
+            70% { box-shadow: 0 0 0 20px rgba(29, 185, 84, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(29, 185, 84, 0); }
+        }
+        
+        .fullscreen-play.playing {
+            animation: playPulse 2s infinite;
+        }
+        
+        .fullscreen-progress {
+            width: 80%;
+            max-width: 700px;
+            margin-bottom: 40px;
+            z-index: 2;
+        }
+        
+        .fullscreen-progress-bar {
+            height: 10px;
+            background: rgba(255,255,255,0.1);
+            border-radius: 5px;
+            margin-bottom: 15px;
+            cursor: pointer;
+        }
+        
+        .fullscreen-progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #1DB954, #1ed760, #1DB954);
+            border-radius: 5px;
+            width: 0%;
+            transition: width 0.1s linear;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .fullscreen-progress-fill::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: linear-gradient(90deg, 
+                transparent 0%, 
+                rgba(255, 255, 255, 0.5) 50%, 
+                transparent 100%);
+            animation: fullShimmer 2s infinite;
+        }
+        
+        @keyframes fullShimmer {
+            0% { transform: translateX(-100%); }
+            100% { transform: translateX(100%); }
+        }
+        
+        .fullscreen-time {
+            display: flex;
+            justify-content: space-between;
+            font-size: 18px;
+            color: #aaa;
+            font-weight: 500;
+        }
+        
+        .close-fullscreen {
+            position: absolute;
+            top: 30px;
+            right: 30px;
+            background: rgba(0,0,0,0.5);
+            border: none;
+            color: white;
+            font-size: 40px;
+            cursor: pointer;
+            z-index: 3;
+            transition: all 0.3s;
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            backdrop-filter: blur(10px);
+        }
+        
+        .close-fullscreen:hover {
+            color: #1DB954;
+            transform: scale(1.2) rotate(90deg);
+            background: rgba(29, 185, 84, 0.2);
+        }
+        
+        @media (max-width: 768px) {
+            .results-container {
+                grid-template-columns: 1fr;
+            }
+            
+            .search-container {
+                width: 95%;
+                padding: 15px;
+            }
+            
+            .fullscreen-cover {
+                width: 200px;
+                height: 200px;
+            }
+            
+            .fullscreen-title {
+                font-size: 32px;
+            }
+            
+            .fullscreen-artist {
+                font-size: 18px;
+            }
+            
+            .fullscreen-controls {
+                padding: 20px 30px;
+                gap: 20px;
+            }
+            
+            .fullscreen-btn {
+                font-size: 28px;
+                padding: 15px;
+            }
+            
+            .fullscreen-play {
+                width: 60px;
+                height: 60px;
+                font-size: 36px;
+            }
+        }
+        
+        .enter-fullscreen {
+            position: fixed;
+            bottom: 30px;
+            right: 30px;
+            background: #1DB954;
+            color: white;
+            border: none;
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            font-size: 24px;
+            cursor: pointer;
+            z-index: 100;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.4);
+            transition: all 0.3s;
+            display: none;
+        }
+        
+        .enter-fullscreen:hover {
+            background: #1ed760;
+            transform: scale(1.1) rotate(90deg);
+            box-shadow: 0 10px 30px rgba(29, 185, 84, 0.5);
+        }
+        
+        /* Лоадер */
+        .loader {
+            display: none;
+            width: 40px;
+            height: 40px;
+            border: 4px solid rgba(255,255,255,0.3);
+            border-radius: 50%;
+            border-top-color: #1DB954;
+            animation: spin 1s ease-in-out infinite;
+            margin: 20px auto;
+        }
+        
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        
+        /* Уведомление */
+        .notification {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: #1DB954;
+            color: white;
+            padding: 15px 25px;
+            border-radius: 10px;
+            z-index: 1000;
+            display: none;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+        }
+        
+        .no-results {
+            text-align: center;
+            padding: 40px;
+            grid-column: 1 / -1;
+            color: #aaa;
+            font-size: 18px;
+        }
+        
+        /* Секция популярных треков */
+        .popular-section {
+            padding: 20px;
+        }
+        
+        .section-title {
+            font-size: 24px;
+            margin-bottom: 20px;
+            color: white;
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+    <div class="main-container" id="mainContainer">
+        <header>
+            <h1>🎵 MusicFind</h1>
+            <p class="tagline">Ищите и слушайте любые треки с визуализацией</p>
+        </header>
+        
+        <div class="search-container">
+            <div class="search-box">
+                <input type="text" id="searchInput" placeholder="Поиск треков на русском или английском...">
+                <button id="searchBtn">Найти</button>
+            </div>
+            
+            <div class="loader" id="loader"></div>
+            
+            <div class="quick-search">
+                <div class="quick-title">Популярные запросы:</div>
+                <div class="quick-buttons" id="quickButtons">
+                    <!-- Кнопки быстрого поиска -->
+                </div>
+            </div>
+        </div>
+        
+        <div class="results-container" id="resultsContainer">
+            <!-- Результаты поиска будут здесь -->
+        </div>
+        
+        <button class="enter-fullscreen" id="enterFullscreen" title="Полноэкранный режим">📺</button>
+    </div>
+    
+    <div class="notification" id="notification"></div>
+    
+    <div class="fullscreen-mode" id="fullscreenMode">
+        <button class="close-fullscreen" id="closeFullscreen">✕</button>
+        
+        <div class="fullscreen-wave-container">
+            <div class="fullscreen-wave" id="fullscreenWave">
+                <!-- Волны будут созданы через JavaScript -->
+            </div>
+        </div>
+        
+        <img class="fullscreen-cover" id="fullscreenCover" src="" alt="Обложка">
+        
+        <div class="fullscreen-info">
+            <div class="fullscreen-title" id="fullscreenTitle">Выберите трек</div>
+            <div class="fullscreen-artist" id="fullscreenArtist">—</div>
+        </div>
+        
+        <div class="fullscreen-controls">
+            <button class="fullscreen-btn" onclick="prevTrack()">⏮</button>
+            <button class="fullscreen-btn fullscreen-play" onclick="togglePlay()" id="fullscreenPlayBtn">
+                <span id="fullscreenPlayIcon">▶</span>
+            </button>
+            <button class="fullscreen-btn" onclick="nextTrack()">⏭</button>
+        </div>
+        
+        <div class="fullscreen-progress">
+            <div class="fullscreen-progress-bar" onclick="seek(event)">
+                <div class="fullscreen-progress-fill" id="fullscreenProgress"></div>
+            </div>
+            <div class="fullscreen-time">
+                <span id="fullscreenCurrentTime">0:00</span>
+                <span id="fullscreenDuration">0:00</span>
+            </div>
+        </div>
+    </div>
+    
+    <audio id="audioPlayer" preload="metadata"></audio>
+
+    <script>
+        // =================== ГЛОБАЛЬНЫЕ ПЕРЕМЕННЫЕ ===================
+        let currentTracks = [];
+        let currentTrackIndex = 0;
+        let isPlaying = false;
+        let likedTracks = JSON.parse(localStorage.getItem('likedTracks') || '[]');
+        const audio = document.getElementById('audioPlayer');
+        audio.volume = 0.7;
+        
+        // Переменные для анимации
+        let waveBars = [];
+        let waveAnimationInterval;
+        let waveIntensity = 0;
+        
+        // =================== БАЗА ДАННЫХ ТРЕКОВ ===================
+        const MUSIC_DATABASE = [
+            // Русские треки
+            {
+                id: 1001,
+                title: "Тает дым",
+                artist: "Miyagi & Эндшпиль",
+                duration: 245,
+                image: "https://is1-ssl.mzstatic.com/image/thumb/Music125/v4/3f/9d/fa/3f9dfa9d-8f0c-8c8d-7e0a-5c5a5c5a5c5a/source/600x600bb.jpg",
+                audio: "https://music.youtube.com/watch?v=0jZ4lHq4X9A"
+            },
+            {
+                id: 1002,
+                title: "Крылья",
+                artist: "Miyagi & Эндшпиль",
+                duration: 210,
+                image: "https://is1-ssl.mzstatic.com/image/thumb/Music115/v4/1a/2b/3c/1a2b3c4d-5e6f-7a8b-9c0d-1e2f3a4b5c6d/source/600x600bb.jpg",
+                audio: "https://music.youtube.com/watch?v=1k2j3l4m5n6"
+            },
+            {
+                id: 1003,
+                title: "Звезда",
+                artist: "Макс Корж",
+                duration: 235,
+                image: "https://is1-ssl.mzstatic.com/image/thumb/Music115/v4/2b/3c/4d/2b3c4d5e-6f7a-8b9c-0d1e-2f3a4b5c6d7e/source/600x600bb.jpg",
+                audio: "https://music.youtube.com/watch?v=2l3m4n5o6p7"
+            },
+            {
+                id: 1004,
+                title: "Беги",
+                artist: "Макс Корж",
+                duration: 228,
+                image: "https://is1-ssl.mzstatic.com/image/thumb/Music115/v4/3c/4d/5e/3c4d5e6f-7a8b-9c0d-1e2f-3a4b5c6d7e8f/source/600x600bb.jpg",
+                audio: "https://music.youtube.com/watch?v=3m4n5o6p7q8"
+            },
+            {
+                id: 1005,
+                title: "Лали",
+                artist: "Miyagi & Andy Panda",
+                duration: 192,
+                image: "https://is1-ssl.mzstatic.com/image/thumb/Music115/v4/4d/5e/6f/4d5e6f7a-8b9c-0d1e-2f3a-4b5c6d7e8f9g/source/600x600bb.jpg",
+                audio: "https://music.youtube.com/watch?v=4n5o6p7q8r9"
+            },
+            // Английские треки
+            {
+                id: 2001,
+                title: "Blinding Lights",
+                artist: "The Weeknd",
+                duration: 200,
+                image: "https://upload.wikimedia.org/wikipedia/en/e/e6/The_Weeknd_-_Blinding_Lights.png",
+                audio: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3"
+            },
+            {
+                id: 2002,
+                title: "Shape of You",
+                artist: "Ed Sheeran",
+                duration: 233,
+                image: "https://upload.wikimedia.org/wikipedia/en/4/45/Shape_of_You_%28Official_Single_Cover%29.png",
+                audio: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-2.mp3"
+            },
+            {
+                id: 2003,
+                title: "Bad Guy",
+                artist: "Billie Eilish",
+                duration: 194,
+                image: "https://upload.wikimedia.org/wikipedia/en/0/0e/Billie_Eilish_-_Bad_Guy.png",
+                audio: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-3.mp3"
+            },
+            {
+                id: 2004,
+                title: "Levitating",
+                artist: "Dua Lipa",
+                duration: 203,
+                image: "https://upload.wikimedia.org/wikipedia/en/0/0a/Dua_Lipa_Levitating.png",
+                audio: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-4.mp3"
+            },
+            {
+                id: 2005,
+                title: "Stay",
+                artist: "The Kid LAROI & Justin Bieber",
+                duration: 141,
+                image: "https://upload.wikimedia.org/wikipedia/en/2/2e/The_Kid_Laroi_and_Justin_Bieber_-_Stay.png",
+                audio: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-5.mp3"
+            },
+            // Популярные треки
+            {
+                id: 3001,
+                title: "As It Was",
+                artist: "Harry Styles",
+                duration: 167,
+                image: "https://upload.wikimedia.org/wikipedia/en/3/3d/Harry_Styles_-_As_It_Was.png",
+                audio: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-6.mp3"
+            },
+            {
+                id: 3002,
+                title: "Heat Waves",
+                artist: "Glass Animals",
+                duration: 238,
+                image: "https://upload.wikimedia.org/wikipedia/en/3/3f/Glass_Animals_-_Heat_Waves.png",
+                audio: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-7.mp3"
+            },
+            {
+                id: 3003,
+                title: "Good 4 U",
+                artist: "Olivia Rodrigo",
+                duration: 178,
+                image: "https://upload.wikimedia.org/wikipedia/en/6/6d/Olivia_Rodrigo_-_Good_4_U.png",
+                audio: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-8.mp3"
+            },
+            {
+                id: 3004,
+                title: "Industry Baby",
+                artist: "Lil Nas X",
+                duration: 212,
+                image: "https://upload.wikimedia.org/wikipedia/en/2/2c/Lil_Nas_X_-_Industry_Baby.png",
+                audio: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-9.mp3"
+            },
+            {
+                id: 3005,
+                title: "Easy On Me",
+                artist: "Adele",
+                duration: 224,
+                image: "https://upload.wikimedia.org/wikipedia/en/7/76/Adele_-_Easy_on_Me.png",
+                audio: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-10.mp3"
+            }
+        ];
+
+        // =================== ИНИЦИАЛИЗАЦИЯ ===================
+        document.addEventListener('DOMContentLoaded', function() {
+            init();
+        });
+
+        function init() {
+            setupEventListeners();
+            loadQuickButtons();
+            initFullscreenWave();
+            loadInitialTracks();
+            
+            showNotification('🎵 Готов к поиску! Введите любой трек или исполнителя');
+        }
+
+        function setupEventListeners() {
+            document.getElementById('searchInput').addEventListener('keypress', function(e) {
+                if (e.key === 'Enter') {
+                    performSearch();
+                }
+            });
+            
+            document.getElementById('searchBtn').addEventListener('click', performSearch);
+            document.getElementById('enterFullscreen').addEventListener('click', enterFullscreenMode);
+            document.getElementById('closeFullscreen').addEventListener('click', exitFullscreenMode);
+            
+            // Горячие клавиши
+            document.addEventListener('keydown', function(e) {
+                if (e.key === 'Escape') {
+                    exitFullscreenMode();
+                }
+                if (e.key === 'ArrowRight' && isFullscreenOpen()) {
+                    nextTrack();
+                }
+                if (e.key === 'ArrowLeft' && isFullscreenOpen()) {
+                    prevTrack();
+                }
+                if (e.key === ' ' && isFullscreenOpen()) {
+                    e.preventDefault();
+                    togglePlay();
+                }
+            });
+            
+            // Аудио события
+            audio.addEventListener('timeupdate', updateProgress);
+            audio.addEventListener('loadedmetadata', function() {
+                document.getElementById('fullscreenDuration').textContent = formatTime(audio.duration);
+            });
+            audio.addEventListener('ended', nextTrack);
+            audio.addEventListener('pause', function() {
+                stopWaveAnimation();
+                document.getElementById('fullscreenPlayBtn').classList.remove('playing');
+                document.getElementById('fullscreenPlayIcon').textContent = '▶';
+                isPlaying = false;
+            });
+            audio.addEventListener('play', function() {
+                document.getElementById('fullscreenPlayBtn').classList.add('playing');
+                document.getElementById('fullscreenPlayIcon').textContent = '⏸';
+                isPlaying = true;
+                startWaveAnimation();
+            });
+            
+            // Если аудио не загружается, показываем сообщение
+            audio.addEventListener('error', function() {
+                showNotification('Не удалось загрузить аудио', 'error');
+            });
+        }
+
+        // =================== ПОИСК ТРЕКОВ ===================
+        function performSearch() {
+            const query = document.getElementById('searchInput').value.trim().toLowerCase();
+            
+            if (!query) {
+                showNotification('Введите поисковый запрос', 'error');
+                return;
+            }
+            
+            showLoader(true);
+            showNotification(`🔍 Ищем "${query}"...`);
+            
+            // Имитация задержки поиска
+            setTimeout(() => {
+                const results = searchInDatabase(query);
+                currentTracks = results;
+                
+                if (results.length > 0) {
+                    displayResults(results);
+                    showNotification(`🎵 Найдено ${results.length} треков`);
+                } else {
+                    // Если нет результатов в базе, используем внешний API
+                    searchExternalAPI(query);
+                }
+                
+                showLoader(false);
+            }, 500);
+        }
+
+        function searchInDatabase(query) {
+            return MUSIC_DATABASE.filter(track => 
+                track.title.toLowerCase().includes(query) || 
+                track.artist.toLowerCase().includes(query) ||
+                query.includes(track.title.toLowerCase()) ||
+                query.includes(track.artist.toLowerCase())
+            );
+        }
+
+        async function searchExternalAPI(query) {
+            try {
+                // Используем публичный API для поиска текстов песен
+                const response = await fetch(`https://api.lyrics.ovh/suggest/${encodeURIComponent(query)}`);
+                
+                if (response.ok) {
+                    const data = await response.json();
+                    
+                    if (data.data && data.data.length > 0) {
+                        const apiResults = data.data.slice(0, 10).map((item, index) => ({
+                            id: 5000 + index,
+                            title: item.title || 'Неизвестный трек',
+                            artist: item.artist?.name || 'Неизвестный исполнитель',
+                            duration: item.duration || 180,
+                            image: item.album?.cover || 'https://images.unsplash.com/photo-1493225457124-a3eb161ffa5f?w=300&h=300&fit=crop',
+                            audio: `https://www.soundhelix.com/examples/mp3/SoundHelix-Song-${(index % 10) + 1}.mp3`
+                        }));
+                        
+                        currentTracks = apiResults;
+                        displayResults(apiResults);
+                        showNotification(`🎵 Найдено ${apiResults.length} треков через API`);
+                    } else {
+                        displayNoResults();
+                    }
+                } else {
+                    displayNoResults();
+                }
+            } catch (error) {
+                console.error('Ошибка API:', error);
+                displayNoResults();
+            }
+        }
+
+        // =================== ЗАГРУЗКА НАЧАЛЬНЫХ ТРЕКОВ ===================
+        function loadInitialTracks() {
+            currentTracks = MUSIC_DATABASE;
+            displayResults(currentTracks);
+            document.getElementById('enterFullscreen').style.display = 'block';
+        }
+
+        // =================== ОТОБРАЖЕНИЕ РЕЗУЛЬТАТОВ ===================
+        function displayResults(tracks) {
+            const container = document.getElementById('resultsContainer');
+            
+            if (tracks.length === 0) {
+                displayNoResults();
+                return;
+            }
+            
+            container.innerHTML = tracks.map((track, index) => {
+                const delay = (index % 10) * 0.1;
+                const hasAudio = track.audio && track.audio.includes('soundhelix');
+                
+                return `
+                <div class="track-card" onclick="${hasAudio ? `playTrack(${index})` : 'showNoAudio()'}" 
+                     style="animation-delay: ${delay}s">
+                    <img src="${track.image}" 
+                         class="track-img" 
+                         alt="${track.title}"
+                         onerror="this.onerror=null;this.src='https://images.unsplash.com/photo-1493225457124-a3eb161ffa5f?w=300&h=300&fit=crop'">
+                    <div class="track-info">
+                        <div class="track-title" title="${track.title}">${truncateText(track.title, 25)}</div>
+                        <div class="track-artist" title="${track.artist}">${truncateText(track.artist, 30)}</div>
+                        <div class="track-controls">
+                            <button class="play-btn" onclick="event.stopPropagation(); ${hasAudio ? `playTrack(${index})` : 'showNoAudio()'}">
+                                ${hasAudio ? '▶ Слушать' : '🎵 Трек'}
+                            </button>
+                            <button class="like-btn ${isLiked(track.id) ? 'liked' : ''}" 
+                                    onclick="event.stopPropagation(); toggleLike(${track.id}, this)">
+                                ${isLiked(track.id) ? '❤️' : '🤍'}
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                `;
+            }).join('');
+            
+            document.getElementById('enterFullscreen').style.display = 'block';
+        }
+
+        function displayNoResults() {
+            const container = document.getElementById('resultsContainer');
+            container.innerHTML = `
+                <div class="no-results">
+                    <div style="font-size: 48px; margin-bottom: 20px;">🎵</div>
+                    <div>Треки не найдены</div>
+                    <div style="font-size: 14px; margin-top: 10px; color: #666;">
+                        Попробуйте другой запрос или выберите из популярных
+                    </div>
+                    <button onclick="loadInitialTracks()" 
+                            style="margin-top: 20px; padding: 10px 20px; background: #1DB954; color: white; border: none; border-radius: 10px; cursor: pointer;">
+                        Показать популярные треки
+                    </button>
+                </div>
+            `;
+            document.getElementById('enterFullscreen').style.display = 'none';
+        }
+
+        // =================== ВОСПРОИЗВЕДЕНИЕ ТРЕКОВ ===================
+        function playTrack(index) {
+            currentTrackIndex = index;
+            const track = currentTracks[index];
+            
+            if (!track) {
+                showNotification('Трек не найден', 'error');
+                return;
+            }
+            
+            showNotification(`🎵 ${track.title} - ${track.artist}`);
+            
+            // Используем демо-аудио из SoundHelix
+            const audioUrl = getAudioUrl(track.id);
+            audio.src = audioUrl;
+            
+            isPlaying = false;
+            stopWaveAnimation();
+            
+            audio.play().then(() => {
+                isPlaying = true;
+                updateFullscreenUI(track);
+                startWaveAnimation();
+                enterFullscreenMode();
+            }).catch(error => {
+                console.error('Play error:', error);
+                updateFullscreenUI(track);
+                enterFullscreenMode();
+                
+                if (error.name === 'NotAllowedError') {
+                    showNotification('Разрешите воспроизведение звука', 'error');
+                } else {
+                    showNotification('Нажмите PLAY для начала', 'info');
+                }
+            });
+            
+            updateFullscreenUI(track);
+        }
+
+        function getAudioUrl(trackId) {
+            // Генерируем ссылку на SoundHelix демо-треки
+            const trackNum = (trackId % 10) + 1;
+            return `https://www.soundhelix.com/examples/mp3/SoundHelix-Song-${trackNum}.mp3`;
+        }
+
+        function updateFullscreenUI(track) {
+            const cover = document.getElementById('fullscreenCover');
+            cover.src = track.image;
+            cover.onerror = function() {
+                this.src = 'https://images.unsplash.com/photo-1493225457124-a3eb161ffa5f?w=300&h=300&fit=crop';
+            };
+            
+            document.getElementById('fullscreenTitle').textContent = track.title;
+            document.getElementById('fullscreenArtist').textContent = track.artist;
+            document.getElementById('fullscreenDuration').textContent = formatTime(track.duration);
+            
+            if (isPlaying) {
+                document.getElementById('fullscreenPlayBtn').classList.add('playing');
+                document.getElementById('fullscreenPlayIcon').textContent = '⏸';
+            } else {
+                document.getElementById('fullscreenPlayBtn').classList.remove('playing');
+                document.getElementById('fullscreenPlayIcon').textContent = '▶';
+            }
+        }
+
+        function togglePlay() {
+            if (!audio.src || audio.src.length < 10) {
+                if (currentTracks.length > 0) {
+                    playTrack(0);
+                }
+                return;
+            }
+            
+            if (isPlaying) {
+                audio.pause();
+            } else {
+                audio.play().then(() => {
+                    startWaveAnimation();
+                }).catch(error => {
+                    showNotification('Ошибка воспроизведения', 'error');
+                });
+            }
+        }
+
+        function prevTrack() {
+            if (currentTracks.length === 0) return;
+            
+            let newIndex = currentTrackIndex - 1;
+            if (newIndex < 0) newIndex = currentTracks.length - 1;
+            playTrack(newIndex);
+        }
+
+        function nextTrack() {
+            if (currentTracks.length === 0) return;
+            
+            let newIndex = currentTrackIndex + 1;
+            if (newIndex >= currentTracks.length) newIndex = 0;
+            playTrack(newIndex);
+        }
+
+        function seek(event) {
+            if (!audio.duration) return;
+            
+            const progressBar = event.currentTarget;
+            const rect = progressBar.getBoundingClientRect();
+            const percentage = (event.clientX - rect.left) / rect.width;
+            
+            audio.currentTime = percentage * audio.duration;
+        }
+
+        // =================== АНИМАЦИЯ ВОЛНЫ ===================
+        function initFullscreenWave() {
+            const waveContainer = document.getElementById('fullscreenWave');
+            waveContainer.innerHTML = '';
+            waveBars = [];
+            
+            for (let i = 0; i < 60; i++) {
+                const waveBar = document.createElement('div');
+                waveBar.className = 'full-wave-bar';
+                waveBar.style.height = '50px';
+                waveBar.style.setProperty('--i', i);
+                waveContainer.appendChild(waveBar);
+                waveBars.push(waveBar);
+            }
+        }
+
+        function startWaveAnimation() {
+            if (waveAnimationInterval) {
+                clearInterval(waveAnimationInterval);
+            }
+            
+            waveIntensity = 1;
+            waveAnimationInterval = setInterval(updateWaveAnimation, 100);
+        }
+
+        function updateWaveAnimation() {
+            if (!isPlaying) {
+                waveIntensity = Math.max(0, waveIntensity - 0.1);
+            }
+            
+            waveBars.forEach((bar, index) => {
+                const baseHeight = 50;
+                const timeOffset = Date.now() / 1000;
+                
+                const wave1 = Math.sin(timeOffset * 2 + index * 0.2) * 30;
+                const wave2 = Math.sin(timeOffset * 1.5 + index * 0.3) * 20;
+                const wave3 = Math.sin(timeOffset * 0.8 + index * 0.4) * 15;
+                
+                let height = baseHeight + (wave1 + wave2 + wave3) * waveIntensity;
+                height = Math.max(20, Math.min(400, height));
+                
+                bar.style.height = `${height}px`;
+                
+                const colorIntensity = height / 400;
+                if (colorIntensity > 0.7) {
+                    bar.style.background = 'linear-gradient(to top, #ff6b6b, #ff8e8e)';
+                } else if (colorIntensity > 0.4) {
+                    bar.style.background = 'linear-gradient(to top, #1DB954, #1ed760)';
+                } else {
+                    bar.style.background = 'linear-gradient(to top, #4ecdc4, #44a08d)';
+                }
+                
+                bar.style.animation = `waveMove ${1 + Math.random() * 2}s ease-in-out infinite`;
+                bar.style.animationDelay = `${(index % 10) * 0.1}s`;
+            });
+        }
+
+        function stopWaveAnimation() {
+            if (waveAnimationInterval) {
+                clearInterval(waveAnimationInterval);
+                waveAnimationInterval = null;
+            }
+            
+            waveBars.forEach(bar => {
+                bar.style.height = '50px';
+                bar.style.background = 'linear-gradient(to top, #1DB954, #1ed760)';
+                bar.style.animation = 'none';
+            });
+        }
+
+        // =================== ПОЛНЫЙ ЭКРАН ===================
+        function enterFullscreenMode() {
+            if (currentTracks.length === 0) {
+                showNotification('Сначала выберите трек', 'error');
+                return;
+            }
+            
+            document.getElementById('fullscreenMode').style.display = 'flex';
+            document.getElementById('mainContainer').style.display = 'none';
+            
+            // Запускаем анимацию волны, если музыка играет
+            if (isPlaying) {
+                startWaveAnimation();
+            }
+        }
+
+        function exitFullscreenMode() {
+            document.getElementById('fullscreenMode').style.display = 'none';
+            document.getElementById('mainContainer').style.display = 'flex';
+            stopWaveAnimation();
+        }
+
+        function isFullscreenOpen() {
+            return document.getElementById('fullscreenMode').style.display === 'flex';
+        }
+
+        // =================== ВСПОМОГАТЕЛЬНЫЕ ФУНКЦИИ ===================
+        function updateProgress() {
+            if (audio.duration && !isNaN(audio.duration)) {
+                const progress = (audio.currentTime / audio.duration) * 100;
+                document.getElementById('fullscreenProgress').style.width = `${progress}%`;
+                document.getElementById('fullscreenCurrentTime').textContent = formatTime(audio.currentTime);
+            }
+        }
+
+        function formatTime(seconds) {
+            if (!seconds || isNaN(seconds)) return '0:00';
+            const mins = Math.floor(seconds / 60);
+            const secs = Math.floor(seconds % 60);
+            return `${mins}:${secs < 10 ? '0' : ''}${secs}`;
+        }
+
+        function showNotification(text, type = 'normal') {
+            const notification = document.getElementById('notification');
+            notification.textContent = text;
+            notification.style.backgroundColor = type === 'error' ? '#ff4757' : 
+                                               type === 'info' ? '#3498db' : '#1DB954';
+            notification.style.display = 'block';
+            
+            setTimeout(() => {
+                notification.style.display = 'none';
+            }, 3000);
+        }
+
+        function showLoader(show) {
+            document.getElementById('loader').style.display = show ? 'block' : 'none';
+        }
+
+        function loadQuickButtons() {
+            const buttons = [
+                'Miyagi', 'Макс Корж', 'The Weeknd', 'Ed Sheeran',
+                'Billie Eilish', 'Dua Lipa', 'Harry Styles', 'Ария',
+                'Кино', 'Noize MC', 'Земфира', 'ЛСП'
+            ];
+            
+            const container = document.getElementById('quickButtons');
+            container.innerHTML = buttons.map(text => `
+                <button class="quick-btn" onclick="quickSearch('${text}')">${text}</button>
+            `).join('');
+        }
+
+        function quickSearch(query) {
+            document.getElementById('searchInput').value = query;
+            performSearch();
+        }
+
+        function showNoAudio() {
+            showNotification('🎵 Для этого трека доступен только предпросмотр', 'info');
+        }
+
+        function truncateText(text, maxLength) {
+            if (!text) return '';
+            return text.length > maxLength ? text.substring(0, maxLength) + '...' : text;
+        }
+
+        function isLiked(trackId) {
+            return likedTracks.includes(trackId);
+        }
+
+        function toggleLike(trackId, button) {
+            const index = likedTracks.indexOf(trackId);
+            
+            if (index === -1) {
+                likedTracks.push(trackId);
+                button.classList.add('liked');
+                button.innerHTML = '❤️';
+                showNotification('Добавлено в любимые');
+            } else {
+                likedTracks.splice(index, 1);
+                button.classList.remove('liked');
+                button.innerHTML = '🤍';
+                showNotification('Удалено из любимых');
+            }
+            
+            localStorage.setItem('likedTracks', JSON.stringify(likedTracks));
+        }
+
+        // Обновляем прогресс каждые 100мс
+        setInterval(updateProgress, 100);
+        
+        // Автозапуск при загрузке
+        window.addEventListener('load', function() {
+            setTimeout(() => {
+                showNotification('👋 Ищите русские и английские треки. Нажмите на любой трек для прослушивания!');
+            }, 1500);
+        });
+    </script>
+</body>
+</html>
